@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>As-Is 全体分析 — learn.afterday.work</title>
+  <link rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <link rel="stylesheet" href="assets/viewer.css">
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="sb-logo">
+      <p class="eyebrow">BMAD Docs</p>
+      <h1>As-Is 全体分析</h1>
+    </div>
+    <ul class="sb-nav"><!-- viewer.js が自動生成 --></ul>
+  </nav>
+
+  <main class="main">
+
+    <h2 id="overview">プロジェクト概要</h2>
+    <p>
+      <strong>learn.afterday.work</strong> は、情報処理技術者試験（6種）とコーディングテスト（JS/TS/Python）の
+      学習サイトです。問題データはローカルスクリプトで事前にJSONに変換・整形し、
+      完成したJSONのみをデプロイする<strong>純粋な静的サイト</strong>です。
+    </p>
+
+    <table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>プロジェクト名</td><td>learn.afterday.work</td></tr>
+        <tr><td>フロントエンド</td><td>Nuxt 4（SSG / ssr: false）</td></tr>
+        <tr><td>データ</td><td>JSON静的ファイル + LocalStorage（進捗管理）</td></tr>
+        <tr><td>外部API</td><td>Judge0 API（コード実行 / クライアント直接call）</td></tr>
+        <tr><td>ローカルスクリプト</td><td>Claude API使用（開発時のPDF→JSON変換のみ）</td></tr>
+        <tr><td>デプロイ先</td><td>Vercel / Netlify / GitHub Pages（サーバー不要）</td></tr>
+        <tr><td>言語</td><td>日本語（将来的に多言語対応予定）</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="goals">主要目標</h2>
+    <ol>
+      <li>ローカルスクリプトでPDF（問題・解答）をJSONに変換・マージし <code>public/data/</code> に配置</li>
+      <li>資格試験の問題を解いて、解説を確認できる学習ページ（解説は随時手動追加）</li>
+      <li>コーディングテスト問題をブラウザ内で実行・確認できるページ</li>
+    </ol>
+
+    <h2 id="architecture">アーキテクチャ概要</h2>
+    <p>本プロジェクトは開発フェーズと本番の2つのフローに明確に分離されています。</p>
+
+    <div class="mermaid">
+graph TD
+  subgraph DEV["開発フェーズ（ローカル作業のみ）"]
+    PDF1["問題PDF"]
+    PDF2["解答PDF"]
+    S1["scripts/pdf-to-json.ts\n（Claude API使用）"]
+    QJ["問題JSON"]
+    AJ["解答JSON"]
+    S2["scripts/merge-qa.ts"]
+    MJ["マージ済みJSON"]
+    S3["scripts/add-explanation.ts\n（随時追加）"]
+    PD["public/data/exams/\n[examId]/[year]-[season].json"]
+    PDF1 --> S1
+    PDF2 --> S1
+    S1 --> QJ
+    S1 --> AJ
+    QJ --> S2
+    AJ --> S2
+    S2 --> MJ
+    MJ --> S3
+    S3 --> PD
+  end
+
+  subgraph PROD["本番（静的ファイルのみ）"]
+    PD2["public/data/ の完成JSON"]
+    NUXT["Nuxt SSG"]
+    STATIC["静的HTML/JS"]
+    DEPLOY["Vercel / Netlify / GitHub Pages"]
+    PD --> PD2
+    PD2 --> NUXT
+    NUXT --> STATIC
+    STATIC --> DEPLOY
+  end
+    </div>
+
+    <h2 id="techstack">技術スタック詳細</h2>
+
+    <h3>フロントエンド</h3>
+    <table>
+      <thead><tr><th>技術</th><th>バージョン</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><td>Nuxt 4</td><td>最新</td><td>フレームワーク（SSGモード）</td></tr>
+        <tr><td>Vue 3</td><td>^3.5</td><td>UIコンポーネント</td></tr>
+        <tr><td>TypeScript</td><td>^5.6</td><td>型安全</td></tr>
+        <tr><td>CSS Variables</td><td>—</td><td>デザイントークン管理</td></tr>
+      </tbody>
+    </table>
+
+    <h3>外部サービス（本番）</h3>
+    <table>
+      <thead><tr><th>サービス</th><th>用途</th><th>呼び出し元</th></tr></thead>
+      <tbody>
+        <tr><td>Judge0 CE API</td><td>コード実行（JS/TS/Python）</td><td>クライアント直接</td></tr>
+        <tr><td>Google Fonts</td><td>Noto Sans JP / JetBrains Mono</td><td>CSS @import</td></tr>
+      </tbody>
+    </table>
+
+    <h3>開発時専用</h3>
+    <table>
+      <thead><tr><th>技術</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><td>@anthropic-ai/sdk</td><td>PDF → JSON変換（scripts/pdf-to-json.ts）</td></tr>
+        <tr><td>tsx</td><td>TypeScriptスクリプト実行</td></tr>
+        <tr><td>dotenv</td><td>ANTHROPIC_API_KEY読み込み</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="dataflow">データフロー</h2>
+
+    <h3>学習進捗の保存フロー</h3>
+    <div class="mermaid">
+sequenceDiagram
+  participant User as ユーザー
+  participant Page as 問題ページ
+  participant Comp as useExamProgress
+  participant LS as LocalStorage
+
+  User->>Page: 選択肢を選択して「回答する」
+  Page->>Comp: saveAnswer(questionId, choiceId, isCorrect)
+  Comp->>LS: JSON.stringify(ProgressStore) → 'learn_progress'
+  LS-->>Comp: 保存完了
+  Comp-->>Page: expiredAt 更新
+  Page-->>User: 正誤フィードバック + 解説表示
+
+  Note over Comp,LS: アクセスのたびに expiredAt を +30日更新
+    </div>
+
+    <h3>コード実行フロー</h3>
+    <div class="mermaid">
+sequenceDiagram
+  participant User as ユーザー
+  participant Editor as CodeEditor
+  participant J0 as useJudge0
+  participant API as Judge0 CE API
+
+  User->>Editor: コードを入力して「▶ 実行」
+  Editor->>J0: runCode({ sourceCode, languageId })
+  J0->>API: POST /submissions?base64_encoded=true&wait=true
+  API-->>J0: { status, stdout, stderr, time }
+  J0-->>Editor: result.value 更新
+  Editor-->>User: TestResultPanel に結果表示
+    </div>
+
+    <h2 id="directory">ディレクトリ構成</h2>
+    <pre><code>[project-root]/
+├── .claude/               # BMADスキル（自動生成）
+├── _bmad/                 # BMAD設定・モジュール
+├── _bmad-output/          # BMAD成果物
+│   ├── planning-artifacts/
+│   └── implementation-artifacts/
+│
+├── docs/                  # プロジェクト知識ベース
+│   ├── design/            # デザインアセット
+│   │   ├── design-tokens.json
+│   │   ├── components/
+│   │   └── wireframes/
+│   └── viewer/            # 分析ドキュメントHTML（本ファイル群）
+│
+├── src/                   # Nuxt 4 アプリケーション本体
+│   ├── pages/
+│   ├── components/
+│   ├── composables/
+│   ├── types/
+│   └── assets/css/
+│
+├── scripts/               # ローカル専用データ変換スクリプト
+│   ├── pdf-to-json.ts
+│   ├── merge-qa.ts
+│   └── add-explanation.ts
+│
+├── input/                 # 変換前PDF（.gitignore）
+├── public/data/           # 完成済みJSON（デプロイ対象）
+├── tests/
+│   ├── unit/              # Vitest
+│   └── e2e/               # Playwright
+└── .github/workflows/
+    └── test.yml</code></pre>
+
+    <h2 id="constraints">設計方針・制約</h2>
+    <div class="callout">
+      <strong>SSGファースト</strong> — <code>ssr: false</code> により完全静的生成。サーバーサイドAPIは一切不要。
+    </div>
+    <div class="callout">
+      <strong>データは事前生成</strong> — JSONファイルはビルド前に <code>public/data/</code> に配置済み。
+      ランタイムでのデータ生成・変換はなし。
+    </div>
+    <div class="callout warn">
+      <strong>Claude API は開発時のみ</strong> — <code>scripts/pdf-to-json.ts</code> の中でのみ使用。
+      本番ビルド・デプロイ先には含まれない。
+    </div>
+    <div class="callout">
+      <strong>進捗はLocalStorageのみ</strong> — ユーザーアカウント・バックエンド不要。
+      30日TTLで自動期限管理。
+    </div>
+
+    <h2 id="scope">スコープ外（明示的に除外）</h2>
+    <ul>
+      <li>管理ページ（/admin）</li>
+      <li>server/api/ （SSGのため不要）</li>
+      <li>ユーザー認証・アカウント管理</li>
+      <li>本番環境でのClaude API使用</li>
+    </ul>
+
+  </main>
+  <script src="assets/viewer.js"></script>
+</body>
+</html>

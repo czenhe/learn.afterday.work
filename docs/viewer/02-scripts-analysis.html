@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ローカルスクリプト設計 — learn.afterday.work</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <link rel="stylesheet" href="assets/viewer.css">
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="sb-logo">
+      <p class="eyebrow">BMAD Docs</p>
+      <h1>ローカルスクリプト設計</h1>
+    </div>
+    <ul class="sb-nav"><!-- viewer.js が自動生成 --></ul>
+  </nav>
+  <main class="main">
+
+    <h2 id="overview">概要</h2>
+    <p>
+      <code>scripts/</code> ディレクトリには<strong>開発時専用のデータ整備スクリプト</strong>を配置します。
+      これらは本番ビルドには含まれず、デプロイされません。
+      <code>tsx</code> で直接実行するTypeScriptスクリプトであり、PDFから問題JSONを生成・整形する一連のパイプラインを構成します。
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>スクリプト</th>
+          <th>役割</th>
+          <th>用途タイミング</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>pdf-to-json.ts</code></td>
+          <td>PDFから問題・選択肢・解答をClaude APIで抽出してJSONに変換する</td>
+          <td>新しい試験PDFを取得したとき</td>
+        </tr>
+        <tr>
+          <td><code>merge-qa.ts</code></td>
+          <td>問題JSONと解答JSONを結合して完全な問題ファイルを生成する</td>
+          <td>問題と解答が別PDFで提供される場合</td>
+        </tr>
+        <tr>
+          <td><code>add-explanation.ts</code></td>
+          <td>Claude APIで各問題に解説文を対話形式で追加・編集する</td>
+          <td>解説を付与または改善したいとき</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="pdf-to-json">pdf-to-json.ts</h2>
+    <p>PDFファイルを読み込み、Claude API（claude-sonnet）を使って問題文・選択肢・正解インデックスを抽出し、JSONファイルとして出力します。</p>
+
+    <h3>使用方法</h3>
+    <pre><code class="language-bash"># 基本的な使い方
+npx tsx scripts/pdf-to-json.ts \
+  --input input/fe/2024-spring-questions.pdf \
+  --exam fe \
+  --year 2024 \
+  --season spring
+
+# 解答PDFを同時に指定する場合
+npx tsx scripts/pdf-to-json.ts \
+  --input input/fe/2024-spring-questions.pdf \
+  --answers input/fe/2024-spring-answers.pdf \
+  --exam fe \
+  --year 2024 \
+  --season spring</code></pre>
+
+    <h3>処理フロー</h3>
+    <ol>
+      <li><strong>PDF読み込み</strong> — <code>pdf-parse</code> ライブラリでPDFのテキストを抽出します。</li>
+      <li><strong>チャンク分割</strong> — 長大なPDFはトークン上限を考慮して問題単位でチャンク分割します。</li>
+      <li><strong>Claude API呼び出し</strong> — 各チャンクをプロンプトとともに送信し、構造化JSONとして問題データを取得します。</li>
+      <li><strong>バリデーション</strong> — 取得したJSONがスキーマ（<code>ExamFile</code>型）を満たすか検証します。</li>
+      <li><strong>ファイル書き込み</strong> — <code>public/data/exams/[examId]/[year]-[season].json</code> に出力します。</li>
+    </ol>
+
+    <h3>Claude API利用箇所</h3>
+    <p>
+      <code>ANTHROPIC_API_KEY</code> 環境変数を使用して <code>@anthropic-ai/sdk</code> を初期化します。
+      プロンプトでは「与えられた試験問題テキストを所定のJSON形式に変換してください」という指示を与え、
+      <code>response_format</code> でJSONスキーマを指定することで構造化出力を得ます。
+    </p>
+
+    <h3>出力先</h3>
+    <p><code>public/data/exams/[examId]/[year]-[season].json</code>（既存ファイルがある場合は上書き確認あり）</p>
+
+    <h2 id="merge-qa">merge-qa.ts</h2>
+    <p>問題JSONと解答JSONが別ファイルに分かれている場合に、両者を結合して完全な問題ファイルを生成します。</p>
+
+    <h3>使用方法</h3>
+    <pre><code class="language-bash"># 問題JSONと解答JSONをマージする
+npx tsx scripts/merge-qa.ts \
+  --questions input/fe/2024-spring-questions.json \
+  --answers input/fe/2024-spring-answers.json \
+  --output public/data/exams/fe/2024-spring.json</code></pre>
+
+    <h3>マージ処理の詳細</h3>
+    <ul>
+      <li><strong>問題の照合</strong> — 問題番号（<code>number</code> フィールド）をキーとして、問題JSONと解答JSONを突き合わせます。</li>
+      <li><strong>正解インデックスの変換</strong> — 解答が「ア」「イ」「ウ」「エ」などの文字列の場合、0始まりのインデックスに変換します。</li>
+      <li><strong>欠損チェック</strong> — 問題に対応する解答がない場合、または解答に対応する問題がない場合は警告を表示して処理を継続します。</li>
+      <li><strong>整合性検証</strong> — マージ後に全問題が <code>correctIndex</code> を持つことを確認します。</li>
+    </ul>
+
+    <h3>既存ファイル上書き確認の仕様</h3>
+    <p>
+      出力先ファイルが既に存在する場合、スクリプトは処理を中断してユーザーに確認を求めます。
+      <code>--force</code> フラグを指定することで確認をスキップして上書きできます。
+    </p>
+    <pre><code class="language-bash"># 上書き確認なしで強制実行
+npx tsx scripts/merge-qa.ts \
+  --questions input/fe/2024-spring-questions.json \
+  --answers input/fe/2024-spring-answers.json \
+  --output public/data/exams/fe/2024-spring.json \
+  --force</code></pre>
+
+    <h2 id="add-explanation">add-explanation.ts</h2>
+    <p>
+      既存の問題JSONに解説文（<code>explanation</code> フィールド）を追加または改善するための対話形式スクリプトです。
+      Claude APIを使って解説を自動生成し、ユーザーが承認・編集・スキップできます。
+    </p>
+
+    <h3>使用方法</h3>
+    <pre><code class="language-bash"># 指定ファイルの全問題に解説を追加する
+npx tsx scripts/add-explanation.ts \
+  --file public/data/exams/fe/2024-spring.json
+
+# 解説が未設定の問題のみ処理する
+npx tsx scripts/add-explanation.ts \
+  --file public/data/exams/fe/2024-spring.json \
+  --missing-only</code></pre>
+
+    <h3>対話形式UI</h3>
+    <p>各問題について以下のフローで処理します。</p>
+    <ol>
+      <li>問題文と選択肢・正解を端末に表示します。</li>
+      <li>Claude APIで解説文を自動生成し、プレビュー表示します。</li>
+      <li>ユーザーに操作を促すプロンプトを表示します。</li>
+    </ol>
+
+    <h3>s/qショートカット</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>キー</th>
+          <th>動作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><kbd>Enter</kbd></td>
+          <td>生成された解説をそのまま採用して次の問題へ進む</td>
+        </tr>
+        <tr>
+          <td><kbd>e</kbd></td>
+          <td>解説テキストをエディタ（<code>$EDITOR</code>）で編集する</td>
+        </tr>
+        <tr>
+          <td><kbd>r</kbd></td>
+          <td>Claude APIで解説を再生成する（別のバリエーションを取得）</td>
+        </tr>
+        <tr>
+          <td><kbd>s</kbd></td>
+          <td><strong>Skip</strong> — この問題の解説更新をスキップして次へ進む</td>
+        </tr>
+        <tr>
+          <td><kbd>q</kbd></td>
+          <td><strong>Quit</strong> — ここまでの変更を保存してスクリプトを終了する</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <code>q</code> で終了した場合、処理済みの問題のみJSONファイルに書き込まれます。
+      未処理の問題は元のまま保持されます。
+    </p>
+
+    <h2 id="script-flow">スクリプトフロー</h2>
+    <p>PDFからコンテンツが <code>public/data/</code> に配置されるまでのフローを示します。</p>
+    <div class="mermaid">
+graph LR
+    PDF["PDF ファイル\n(input/)"] -->|pdf-to-json.ts| QJ["問題 JSON\n(input/...questions.json)"]
+    PDF -->|pdf-to-json.ts| AJ["解答 JSON\n(input/...answers.json)"]
+    QJ -->|merge-qa.ts| MJ["マージ済み JSON\n(public/data/exams/.../...)"]
+    AJ -->|merge-qa.ts| MJ
+    MJ -->|add-explanation.ts| FJ["完成 JSON\n(public/data/exams/.../...)\nexplanation フィールド付き"]
+    FJ --> PD["public/data/\n（本番コンテンツ）"]
+    </div>
+
+    <h2 id="setup">環境構築</h2>
+
+    <h3>.env.example</h3>
+    <p>リポジトリには <code>.env.example</code> を含めます。実際の <code>.env</code> は <code>.gitignore</code> で除外します。</p>
+    <pre><code class="language-bash"># .env.example
+
+# Anthropic Claude API キー（pdf-to-json.ts / add-explanation.ts で使用）
+ANTHROPIC_API_KEY=sk-ant-xxxxxxxxxxxxxxxxxxxx
+
+# Judge0 API エンドポイント（セルフホストの場合のみ設定）
+# JUDGE0_API_URL=https://judge0.example.com
+# JUDGE0_API_KEY=your-judge0-api-key</code></pre>
+
+    <h3>input/ の .gitignore 設定</h3>
+    <p>
+      試験PDFや中間JSONファイルは著作権上の理由からリポジトリに含めません。
+      <code>input/</code> ディレクトリ全体を <code>.gitignore</code> で除外します。
+    </p>
+    <pre><code class="language-gitignore"># .gitignore（抜粋）
+
+# 開発用入力ファイル（著作権コンテンツのため除外）
+input/
+
+# 環境変数
+.env
+.env.local</code></pre>
+
+    <h3>必要パッケージ</h3>
+    <p>スクリプト実行に必要なパッケージは <code>devDependencies</code> に含めます。</p>
+    <pre><code class="language-bash"># インストール
+npm install -D tsx @anthropic-ai/sdk pdf-parse @types/pdf-parse
+
+# または pnpm を使う場合
+pnpm add -D tsx @anthropic-ai/sdk pdf-parse @types/pdf-parse</code></pre>
+    <table>
+      <thead>
+        <tr>
+          <th>パッケージ</th>
+          <th>用途</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>tsx</code></td>
+          <td>TypeScriptスクリプトをビルドなしで直接実行するランタイム</td>
+        </tr>
+        <tr>
+          <td><code>@anthropic-ai/sdk</code></td>
+          <td>Claude API クライアント</td>
+        </tr>
+        <tr>
+          <td><code>pdf-parse</code></td>
+          <td>PDFからテキストを抽出するライブラリ</td>
+        </tr>
+        <tr>
+          <td><code>@types/pdf-parse</code></td>
+          <td>pdf-parse の TypeScript 型定義</td>
+        </tr>
+      </tbody>
+    </table>
+
+  </main>
+  <script src="assets/viewer.js"></script>
+</body>
+</html>

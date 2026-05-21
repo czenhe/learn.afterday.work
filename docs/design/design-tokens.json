@@ -1,0 +1,66 @@
+{
+  "color": {
+    "bg": "#FAFAF7",
+    "bgSurface": "#FFFFFF",
+    "bgSurface2": "#F4F2EC",
+    "border": "#E6E3DA",
+    "borderStrong": "#C9C4B7",
+    "text": "#1C1B17",
+    "textMuted": "#6B6960",
+    "textDisabled": "#ABA89D",
+    "accent": "#3A56C5",
+    "accentHover": "#2D44A0",
+    "accentLight": "#E7EAF7",
+    "success": "#2F7D58",
+    "successLight": "#E3F0E8",
+    "error": "#B23A3A",
+    "errorLight": "#F5E3E1",
+    "warning": "#B57814",
+    "warningLight": "#F5EBD6",
+    "info": "#2F5BB7",
+    "infoLight": "#E3EAF6"
+  },
+  "typography": {
+    "fontSans": "'Noto Sans JP', system-ui, -apple-system, 'Hiragino Kaku Gothic ProN', sans-serif",
+    "fontMono": "'JetBrains Mono', 'Fira Code', ui-monospace, 'SFMono-Regular', monospace",
+    "textXs": "11px",
+    "textSm": "13px",
+    "textBase": "16px",
+    "textLg": "18px",
+    "textXl": "22px",
+    "text2xl": "28px",
+    "text3xl": "36px",
+    "leadingTight": 1.4,
+    "leadingNormal": 1.7,
+    "leadingLoose": 2.0,
+    "weightRegular": 400,
+    "weightMedium": 500,
+    "weightBold": 700
+  },
+  "spacing": {
+    "1": "4px",
+    "2": "8px",
+    "3": "12px",
+    "4": "16px",
+    "5": "24px",
+    "6": "32px",
+    "7": "48px",
+    "8": "64px"
+  },
+  "radius": {
+    "sm": "4px",
+    "md": "8px",
+    "lg": "12px",
+    "xl": "16px"
+  },
+  "shadow": {
+    "sm": "0 1px 2px rgba(28,27,23,0.05), 0 1px 1px rgba(28,27,23,0.04)",
+    "md": "0 4px 12px rgba(28,27,23,0.08), 0 2px 4px rgba(28,27,23,0.05)"
+  },
+  "breakpoint": {
+    "sm": "390px",
+    "md": "768px",
+    "lg": "1024px",
+    "xl": "1280px"
+  }
+}

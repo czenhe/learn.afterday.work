@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>フロントエンド設計 — learn.afterday.work</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <link rel="stylesheet" href="assets/viewer.css">
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="sb-logo">
+      <p class="eyebrow">BMAD Docs</p>
+      <h1>フロントエンド設計</h1>
+    </div>
+    <ul class="sb-nav"><!-- viewer.js が自動生成 --></ul>
+  </nav>
+  <main class="main">
+
+    <h2 id="overview">概要</h2>
+    <p>
+      learn.afterday.work は <strong>Nuxt 4 SSG（Static Site Generation）</strong> を採用しています。
+      <code>nuxt.config.ts</code> にて <code>ssr: false</code> を指定することで、サーバーサイドレンダリングを無効にし、
+      完全な静的HTMLとして出力します。
+    </p>
+    <h3>なぜSSGか</h3>
+    <ul>
+      <li><strong>静的デプロイ</strong> — GitHub Pages / Cloudflare Pages など、サーバーレスなホスティングに直接配置できます。</li>
+      <li><strong>サーバー不要</strong> — Node.js サーバープロセスを常時起動する必要がなく、運用コストがゼロです。</li>
+      <li><strong>パフォーマンス</strong> — CDN からHTMLを直接配信するため、初期表示が高速です。</li>
+      <li><strong>シンプルな構成</strong> — 学習コンテンツはJSONファイルで管理するため、バックエンドAPIが不要です。</li>
+    </ul>
+
+    <h2 id="routing">ページ構成とルーティング</h2>
+    <p>Nuxt 4 のファイルベースルーティングを使用します。<code>src/pages/</code> ディレクトリの構成がそのままURLパスになります。</p>
+    <table>
+      <thead>
+        <tr>
+          <th>パス</th>
+          <th>ファイル</th>
+          <th>説明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>/</code></td>
+          <td><code>pages/index.vue</code></td>
+          <td>トップページ</td>
+        </tr>
+        <tr>
+          <td><code>/exam</code></td>
+          <td><code>pages/exam/index.vue</code></td>
+          <td>試験一覧</td>
+        </tr>
+        <tr>
+          <td><code>/exam/[examId]</code></td>
+          <td><code>pages/exam/[examId]/index.vue</code></td>
+          <td>問題一覧</td>
+        </tr>
+        <tr>
+          <td><code>/exam/[examId]/[questionId]</code></td>
+          <td><code>pages/exam/[examId]/[questionId].vue</code></td>
+          <td>問題詳細・解答</td>
+        </tr>
+        <tr>
+          <td><code>/coding</code></td>
+          <td><code>pages/coding/index.vue</code></td>
+          <td>コーディング問題一覧</td>
+        </tr>
+        <tr>
+          <td><code>/coding/[problemId]</code></td>
+          <td><code>pages/coding/[problemId].vue</code></td>
+          <td>問題詳細・エディタ</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="components">コンポーネント設計</h2>
+    <p>コンポーネントは機能ドメイン別に <code>src/components/</code> 以下に配置します。</p>
+
+    <h3>exam/ コンポーネント</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>コンポーネント</th>
+          <th>役割</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>ExamCard.vue</code></td>
+          <td>試験一覧ページで各試験をカード表示する</td>
+        </tr>
+        <tr>
+          <td><code>QuestionList.vue</code></td>
+          <td>問題一覧を表示し、進捗バッジを付与する</td>
+        </tr>
+        <tr>
+          <td><code>QuestionDetail.vue</code></td>
+          <td>問題文・選択肢・解説を表示するメインコンポーネント</td>
+        </tr>
+        <tr>
+          <td><code>AnswerChoices.vue</code></td>
+          <td>選択肢ボタン群・選択状態・正誤フィードバックを管理する</td>
+        </tr>
+        <tr>
+          <td><code>ExplanationPanel.vue</code></td>
+          <td>解答後に表示される解説パネル</td>
+        </tr>
+        <tr>
+          <td><code>ProgressBar.vue</code></td>
+          <td>試験・カテゴリ単位の進捗を表示するバー</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>coding/ コンポーネント</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>コンポーネント</th>
+          <th>役割</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>CodingProblemCard.vue</code></td>
+          <td>コーディング問題一覧でカード表示する</td>
+        </tr>
+        <tr>
+          <td><code>CodeEditor.vue</code></td>
+          <td>Monaco Editor をラップしたコードエディタ</td>
+        </tr>
+        <tr>
+          <td><code>TestCasePanel.vue</code></td>
+          <td>テストケース一覧・実行結果を表示する</td>
+        </tr>
+        <tr>
+          <td><code>JudgeResult.vue</code></td>
+          <td>Judge0 からの判定結果（AC / WA / TLE 等）を表示する</td>
+        </tr>
+        <tr>
+          <td><code>LanguageSelector.vue</code></td>
+          <td>プログラミング言語選択ドロップダウン</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="composables">Composables設計</h2>
+    <p>ビジネスロジックは <code>src/composables/</code> に集約し、ページ・コンポーネントから再利用します。</p>
+
+    <h3>useExamProgress</h3>
+    <p>試験問題の解答履歴と進捗をLocalStorageで永続化するComposableです。</p>
+    <ul>
+      <li><strong>保存先</strong> — <code>localStorage</code>（キー: <code>learn_progress</code>）</li>
+      <li><strong>TTL</strong> — 30日。保存時にタイムスタンプを記録し、取得時に期限チェックを行います。期限切れの場合は自動削除します。</li>
+      <li><strong>主な機能</strong>
+        <ul>
+          <li><code>saveAnswer(examId, questionId, choiceIndex)</code> — 解答を記録する</li>
+          <li><code>getProgress(examId)</code> — 試験単位の進捗オブジェクトを返す</li>
+          <li><code>isAnswered(examId, questionId)</code> — 解答済みか判定する</li>
+          <li><code>clearExpired()</code> — 期限切れエントリを一括削除する</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3>useJudge0</h3>
+    <p>コーディング問題の採点をJudge0 APIに委譲するComposableです。</p>
+    <ul>
+      <li><strong>通信方式</strong> — クライアントから直接 Judge0 API を呼び出します（SSGのためサーバープロキシは使用しません）。</li>
+      <li><strong>主な機能</strong>
+        <ul>
+          <li><code>submitCode(sourceCode, languageId, stdin)</code> — コードをサブミットしてトークンを取得する</li>
+          <li><code>pollResult(token)</code> — 実行結果をポーリングして取得する</li>
+          <li><code>getSupportedLanguages()</code> — 利用可能な言語一覧を返す</li>
+        </ul>
+      </li>
+      <li><strong>エラーハンドリング</strong> — レート制限・タイムアウト時のリトライロジックを内包します。</li>
+    </ul>
+
+    <h2 id="state-flow">状態管理フロー</h2>
+    <p>ユーザーが試験問題を解答するフローを sequence diagram で示します。</p>
+    <div class="mermaid">
+sequenceDiagram
+    participant U as ユーザー
+    participant P as QuestionDetail ページ
+    participant C as useExamProgress
+    participant L as LocalStorage
+
+    U->>P: 問題ページを開く
+    P->>C: isAnswered(examId, questionId)
+    C->>L: learn_progress を読み込む
+    L-->>C: ProgressStore JSON
+    C-->>P: 解答済み / 未解答
+    P-->>U: 状態に応じてUIを描画
+
+    U->>P: 選択肢をクリック
+    P->>P: 正誤判定ロジック
+    P->>C: saveAnswer(examId, questionId, choiceIndex)
+    C->>L: TTL付きで learn_progress を書き込む
+    L-->>C: 保存完了
+    C-->>P: 完了通知
+    P-->>U: 正誤フィードバック表示 + 解説パネル表示
+    </div>
+
+    <h2 id="design-tokens">デザイントークン反映</h2>
+    <p>デザイントークンはJSON形式で一元管理し、CSSカスタムプロパティとしてコンポーネントに反映します。</p>
+    <p>反映フローは以下の通りです。</p>
+    <ol>
+      <li>
+        <strong><code>docs/design/design-tokens.json</code></strong><br>
+        カラー・スペーシング・タイポグラフィなどのトークンをJSON形式で定義します。
+        これが唯一の信頼できる情報源（Single Source of Truth）です。
+      </li>
+      <li>
+        <strong><code>src/assets/css/tokens.css</code></strong><br>
+        JSONから生成（またはそれに準拠して手動管理）したCSSカスタムプロパティファイルです。
+        例: <code>--color-primary: #3b82f6;</code>
+      </li>
+      <li>
+        <strong><code>src/assets/css/global.css</code></strong><br>
+        <code>tokens.css</code> を <code>@import</code> し、リセットCSSやベーススタイルを適用します。
+        Nuxt の <code>css</code> 配列で全体に読み込まれます。
+      </li>
+      <li>
+        <strong>Vueコンポーネント (<code>&lt;style scoped&gt;</code>)</strong><br>
+        コンポーネント内では <code>var(--color-primary)</code> のようにカスタムプロパティを参照します。
+        値を直接ハードコードせず、必ずトークン経由で使用します。
+      </li>
+    </ol>
+
+  </main>
+  <script src="assets/viewer.js"></script>
+</body>
+</html>

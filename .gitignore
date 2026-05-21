@@ -1,0 +1,15 @@
+node_modules/
+package-lock.json
+.nuxt/
+.output/
+dist/
+.env
+input/
+*.log
+.DS_Store
+coverage/
+playwright-report/
+test-results/
+_bmad/
+_bmad-output/
+.claude/

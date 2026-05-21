@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>データ設計 — learn.afterday.work</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <link rel="stylesheet" href="assets/viewer.css">
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="sb-logo">
+      <p class="eyebrow">BMAD Docs</p>
+      <h1>データ設計</h1>
+    </div>
+    <ul class="sb-nav"><!-- viewer.js が自動生成 --></ul>
+  </nav>
+  <main class="main">
+
+    <h2 id="overview">概要</h2>
+    <p>
+      learn.afterday.work のデータ層はシンプルな構成を採用しています。
+      バックエンドデータベースや独自APIサーバーは一切持たず、以下の3要素のみで完結します。
+    </p>
+    <ul>
+      <li><strong>JSONファイル</strong> — 試験問題・コーディング問題のコンテンツは <code>public/data/</code> 以下の静的JSONファイルで管理します。</li>
+      <li><strong>LocalStorage</strong> — ユーザーの解答履歴・進捗はブラウザのLocalStorageに保存します（30日TTL付き）。</li>
+      <li><strong>外部API（Judge0のみ）</strong> — コーディング問題の採点のみ、Judge0 APIをクライアントから直接呼び出します。</li>
+    </ul>
+
+    <h2 id="exam-schema">試験問題JSONスキーマ</h2>
+    <p>
+      試験問題は <code>public/data/exams/[examId]/[year]-[season].json</code> に配置します。
+      例: <code>public/data/exams/fe/2024-spring.json</code>
+    </p>
+    <pre><code class="language-typescript">// public/data/exams/[examId]/[year]-[season].json
+
+interface ExamFile {
+  /** 試験識別子（例: "fe", "ap", "sc"） */
+  examId: string;
+  /** 試験名（例: "基本情報技術者試験"） */
+  examName: string;
+  /** 実施年度（例: 2024） */
+  year: number;
+  /** 実施時期（"spring" | "autumn"） */
+  season: "spring" | "autumn";
+  /** 問題の配列 */
+  questions: Question[];
+}
+
+interface Question {
+  /** 問題ID（例: "q01"） */
+  id: string;
+  /** 問題番号（例: 1） */
+  number: number;
+  /** 問題文 */
+  text: string;
+  /** 問題に付随する画像URL（任意） */
+  imageUrl?: string;
+  /** 選択肢の配列 */
+  choices: Choice[];
+  /** 正解の選択肢インデックス（0始まり） */
+  correctIndex: number;
+  /** 解説文 */
+  explanation: string;
+  /** カテゴリタグ（例: ["アルゴリズム", "データ構造"]） */
+  tags: string[];
+  /** 難易度（1〜5） */
+  difficulty?: number;
+}
+
+interface Choice {
+  /** 選択肢インデックス（0始まり） */
+  index: number;
+  /** 選択肢ラベル（"ア" | "イ" | "ウ" | "エ"） */
+  label: string;
+  /** 選択肢テキスト */
+  text: string;
+}</code></pre>
+
+    <h3>フィールド説明</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>フィールド</th>
+          <th>型</th>
+          <th>必須</th>
+          <th>説明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>examId</code></td>
+          <td>string</td>
+          <td>必須</td>
+          <td>試験種別を一意に識別するID。URLパスにも使用される</td>
+        </tr>
+        <tr>
+          <td><code>season</code></td>
+          <td>"spring" | "autumn"</td>
+          <td>必須</td>
+          <td>実施時期。ファイル名のパターンとも対応する</td>
+        </tr>
+        <tr>
+          <td><code>correctIndex</code></td>
+          <td>number</td>
+          <td>必須</td>
+          <td>0始まりのインデックスで正解選択肢を指定する</td>
+        </tr>
+        <tr>
+          <td><code>explanation</code></td>
+          <td>string</td>
+          <td>必須</td>
+          <td>解答後に表示される解説文。Markdownを利用可能</td>
+        </tr>
+        <tr>
+          <td><code>imageUrl</code></td>
+          <td>string</td>
+          <td>任意</td>
+          <td>問題文に付随する図表のURL（public/ 相対パス推奨）</td>
+        </tr>
+        <tr>
+          <td><code>tags</code></td>
+          <td>string[]</td>
+          <td>必須</td>
+          <td>問題のカテゴリタグ。フィルタリングに使用する</td>
+        </tr>
+        <tr>
+          <td><code>difficulty</code></td>
+          <td>1〜5</td>
+          <td>任意</td>
+          <td>難易度スコア。1が最易、5が最難</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="coding-schema">コーディング問題JSONスキーマ</h2>
+    <p>
+      コーディング問題は <code>public/data/coding/[category]/[id].json</code> に配置します。
+      例: <code>public/data/coding/sort/bubble-sort.json</code>
+    </p>
+    <pre><code class="language-typescript">// public/data/coding/[category]/[id].json
+
+interface CodingProblem {
+  /** 問題ID（例: "bubble-sort"） */
+  id: string;
+  /** カテゴリ（例: "sort", "graph", "dp"） */
+  category: string;
+  /** 問題タイトル */
+  title: string;
+  /** 難易度ラベル（"easy" | "medium" | "hard"） */
+  difficulty: "easy" | "medium" | "hard";
+  /** 問題文（Markdown） */
+  description: string;
+  /** 制約条件（Markdown） */
+  constraints: string;
+  /** テストケースの配列 */
+  testCases: TestCase[];
+  /** 各言語のスターターコード */
+  starterCode: Record<string, string>;
+  /** 各言語の模範解答（任意） */
+  sampleSolution?: Record<string, string>;
+  /** Judge0 言語IDと言語名のマッピング */
+  supportedLanguages: SupportedLanguage[];
+  /** ヒント（任意、配列で段階的に開示） */
+  hints?: string[];
+}
+
+interface TestCase {
+  /** テストケースID */
+  id: string;
+  /** 標準入力 */
+  stdin: string;
+  /** 期待される標準出力 */
+  expectedOutput: string;
+  /** 表示名（例: "基本ケース"） */
+  label: string;
+  /** サンプルとして問題文に表示するか */
+  isSample: boolean;
+}
+
+interface SupportedLanguage {
+  /** Judge0 の言語ID */
+  judgeId: number;
+  /** 表示名（例: "Python 3.11"） */
+  name: string;
+}</code></pre>
+
+    <h2 id="localstorage-schema">LocalStorage進捗スキーマ</h2>
+    <p>
+      ユーザーの解答履歴は <code>localStorage</code> のキー <code>learn_progress</code> に JSON 文字列として保存します。
+    </p>
+    <pre><code class="language-typescript">// localStorage キー: "learn_progress"
+
+interface ProgressStore {
+  /** スキーマバージョン（破壊的変更時にインクリメント） */
+  version: number;
+  /** 保存タイムスタンプ（Unix ms） */
+  savedAt: number;
+  /** 試験問題の解答履歴 examId → questionId → AnswerRecord */
+  exams: Record&lt;string, Record&lt;string, AnswerRecord&gt;&gt;;
+  /** コーディング問題の提出履歴 problemId → CodingRecord */
+  coding: Record&lt;string, CodingRecord&gt;;
+}
+
+interface AnswerRecord {
+  /** 選択した選択肢インデックス */
+  choiceIndex: number;
+  /** 正解かどうか */
+  isCorrect: boolean;
+  /** 解答タイムスタンプ（Unix ms） */
+  answeredAt: number;
+}
+
+interface CodingRecord {
+  /** 最後に提出したコード（言語別） */
+  lastCode: Record&lt;string, string&gt;;
+  /** 最後に使用した言語ID */
+  lastLanguageId: number;
+  /** AC を取得したか */
+  isSolved: boolean;
+  /** 最終提出タイムスタンプ（Unix ms） */
+  submittedAt: number;
+}</code></pre>
+
+    <h3>30日TTLルール</h3>
+    <ul>
+      <li><code>savedAt</code> フィールドに保存時のタイムスタンプ（<code>Date.now()</code>）を記録します。</li>
+      <li><code>useExamProgress</code> composable は読み込み時に <code>Date.now() - savedAt &gt; 30 * 24 * 60 * 60 * 1000</code> を評価します。</li>
+      <li>期限切れの場合は <code>localStorage.removeItem('learn_progress')</code> で削除し、新規ストアを初期化します。</li>
+      <li>解答を保存するたびに <code>savedAt</code> をリセットし、TTLを延長します（スライディングウィンドウ方式）。</li>
+    </ul>
+
+    <h2 id="ttl-flow">TTL動作フロー</h2>
+    <p>LocalStorage の TTL による状態遷移を state diagram で示します。</p>
+    <div class="mermaid">
+stateDiagram-v2
+    [*] --> データなし : 初回訪問 / 削除後
+
+    データなし --> 有効期限内 : 解答を保存\n(savedAt = now)
+
+    有効期限内 --> 有効期限内 : 解答を追加保存\n(savedAt をリセット)
+
+    有効期限内 --> 期限切れ : 30日間アクセスなし
+
+    期限切れ --> データなし : ページ読み込み時に\n自動削除
+
+    有効期限内 --> データなし : ユーザーが手動クリア
+    </div>
+
+    <h2 id="directory">ディレクトリ構成</h2>
+    <p><code>public/data/</code> 以下のディレクトリ構成例です。</p>
+    <pre><code class="language-text">public/
+└── data/
+    ├── exams/
+    │   ├── fe/                        # 基本情報技術者試験
+    │   │   ├── 2024-spring.json
+    │   │   ├── 2024-autumn.json
+    │   │   └── 2023-spring.json
+    │   ├── ap/                        # 応用情報技術者試験
+    │   │   ├── 2024-spring.json
+    │   │   └── 2024-autumn.json
+    │   └── sc/                        # 情報処理安全確保支援士試験
+    │       ├── 2024-spring.json
+    │       └── 2024-autumn.json
+    └── coding/
+        ├── sort/                      # ソートアルゴリズム
+        │   ├── bubble-sort.json
+        │   ├── merge-sort.json
+        │   └── quick-sort.json
+        ├── graph/                     # グラフ問題
+        │   ├── bfs.json
+        │   └── dfs.json
+        └── dp/                        # 動的計画法
+            ├── knapsack.json
+            └── longest-common-subsequence.json</code></pre>
+
+  </main>
+  <script src="assets/viewer.js"></script>
+</body>
+</html>

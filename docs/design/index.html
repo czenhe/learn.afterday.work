@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>learn.afterday.work — Design System & Wireframes</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="src/tokens.css" />
+
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #f0eee9; }
+    body { font-family: 'Noto Sans JP', system-ui, sans-serif; }
+    #root { width: 100%; height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" src="design-canvas.jsx"></script>
+  <script type="text/babel" src="src/artboards-tokens.jsx"></script>
+  <script type="text/babel" src="src/artboards-components.jsx"></script>
+  <script type="text/babel" src="src/artboards-pages-pc.jsx"></script>
+  <script type="text/babel" src="src/artboards-pages-sp.jsx"></script>
+  <script type="text/babel" src="src/artboards-handoff.jsx"></script>
+
+  <script type="text/babel">
+    const { useEffect, useState } = React;
+
+    function App() {
+      // wait until all artboards have registered themselves on window
+      const [ready, setReady] = useState(false);
+      useEffect(() => {
+        const need = [
+          'ArtboardColors', 'ArtboardTypography', 'ArtboardSpacing',
+          'ArtboardButtons', 'ArtboardBadges', 'ArtboardAlerts',
+          'ArtboardForm', 'ArtboardDomain', 'ArtboardCode', 'ArtboardNav',
+          'PCTop', 'PCExamList', 'PCQuestionList', 'PCQuestionDetail', 'PCCoding',
+          'SPTop', 'SPExamList', 'SPQuestionList', 'SPQuestionDetail', 'SPCoding',
+          'TokensJSON',
+        ];
+        const tick = setInterval(() => {
+          if (need.every(n => typeof window[n] === 'function')) {
+            clearInterval(tick);
+            setReady(true);
+          }
+        }, 50);
+        return () => clearInterval(tick);
+      }, []);
+
+      if (!ready) return null;
+
+      return (
+        <DesignCanvas>
+          {/* ── Cover / intro ─────────────────────────────────────────── */}
+          <DCSection id="intro" title="learn.afterday.work" subtitle="Design system & wireframes — academic · calm · light-mode">
+            <DCArtboard id="cover" label="00 · Overview" width={720} height={520}>
+              <div className="ds-scope" style={{ padding: 36, width: '100%', height: '100%' }}>
+                <div className="ds-eyebrow" style={{ marginBottom: 12 }}>learn.afterday.work</div>
+                <h1 className="ds-h1" style={{ fontSize: 42, marginBottom: 12, lineHeight: 1.3 }}>
+                  情報処理試験 + コーディング<br />学習サイト
+                </h1>
+                <p style={{ color: 'var(--color-text-muted)', fontSize: 15, marginBottom: 28, maxWidth: 480 }}>
+                  教科書のような落ち着いた空間で、長時間の学習に耐える静かな UI。
+                  Nuxt 4 / Tailwind / Vercel への引き渡しを前提に設計しました。
+                </p>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16, marginBottom: 24 }}>
+                  <div className="ds-card" style={{ padding: 16 }}>
+                    <div className="ds-eyebrow" style={{ marginBottom: 6 }}>01 / Tokens</div>
+                    <div style={{ fontSize: 14, fontWeight: 700 }}>色・型・余白・角丸・影</div>
+                  </div>
+                  <div className="ds-card" style={{ padding: 16 }}>
+                    <div className="ds-eyebrow" style={{ marginBottom: 6 }}>02 / Components</div>
+                    <div style={{ fontSize: 14, fontWeight: 700 }}>Button · Badge · Card · Choice · Editor 等</div>
+                  </div>
+                  <div className="ds-card" style={{ padding: 16 }}>
+                    <div className="ds-eyebrow" style={{ marginBottom: 6 }}>03 / Wireframes — PC</div>
+                    <div style={{ fontSize: 14, fontWeight: 700 }}>5 ページ × 1280 px</div>
+                  </div>
+                  <div className="ds-card" style={{ padding: 16 }}>
+                    <div className="ds-eyebrow" style={{ marginBottom: 6 }}>04 / Wireframes — SP</div>
+                    <div style={{ fontSize: 14, fontWeight: 700 }}>5 ページ × 390 px</div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <span className="ds-badge ds-badge--accent">Noto Sans JP</span>
+                  <span className="ds-badge ds-badge--accent">JetBrains Mono</span>
+                  <span className="ds-badge">light-mode only</span>
+                  <span className="ds-badge">4px grid</span>
+                </div>
+              </div>
+            </DCArtboard>
+          </DCSection>
+
+          {/* ── 01 Tokens ────────────────────────────────────────────── */}
+          <DCSection id="tokens" title="01 · Tokens" subtitle="色・タイポ・スペーシング・角丸・影">
+            <DCArtboard id="colors"     label="Color"               width={980} height={680}><ArtboardColors /></DCArtboard>
+            <DCArtboard id="type"       label="Typography"          width={980} height={680}><ArtboardTypography /></DCArtboard>
+            <DCArtboard id="spacing"    label="Spacing · Radius · Shadow" width={980} height={520}><ArtboardSpacing /></DCArtboard>
+          </DCSection>
+
+          {/* ── 02 Components ────────────────────────────────────────── */}
+          <DCSection id="components" title="02 · Components" subtitle="プリミティブとドメイン部品">
+            <DCArtboard id="buttons"    label="Buttons"             width={620} height={460}><ArtboardButtons /></DCArtboard>
+            <DCArtboard id="badges"     label="Badges"              width={620} height={520}><ArtboardBadges /></DCArtboard>
+            <DCArtboard id="alerts"     label="Alerts"              width={620} height={500}><ArtboardAlerts /></DCArtboard>
+            <DCArtboard id="forms"      label="Choices · Progress · Tabs" width={680} height={720}><ArtboardForm /></DCArtboard>
+            <DCArtboard id="nav"        label="Navigation"          width={720} height={780}><ArtboardNav /></DCArtboard>
+            <DCArtboard id="domain"     label="QuestionCard · ExamCard · Skeleton" width={820} height={780}><ArtboardDomain /></DCArtboard>
+            <DCArtboard id="code"       label="CodeEditor · TestResultPanel" width={820} height={780}><ArtboardCode /></DCArtboard>
+          </DCSection>
+
+          {/* ── 03 PC Wireframes ─────────────────────────────────────── */}
+          <DCSection id="pc" title="03 · Wireframes — PC (1280px)" subtitle="5 pages · desktop layout">
+            <DCArtboard id="pc-top"        label="P1 · Top (/)"                       width={1280} height={1380}><PCTop /></DCArtboard>
+            <DCArtboard id="pc-exam"       label="P2 · Exam list (/exam)"             width={1280} height={1100}><PCExamList /></DCArtboard>
+            <DCArtboard id="pc-qlist"      label="P3 · Question list (/exam/[id])"    width={1280} height={1150}><PCQuestionList /></DCArtboard>
+            <DCArtboard id="pc-qdetail"    label="P4 · Question detail (/exam/[id]/[q])" width={1280} height={1480}><PCQuestionDetail /></DCArtboard>
+            <DCArtboard id="pc-coding"     label="P5 · Coding (/coding/[id])"         width={1280} height={820}><PCCoding /></DCArtboard>
+          </DCSection>
+
+          {/* ── 04 SP Wireframes ─────────────────────────────────────── */}
+          <DCSection id="sp" title="04 · Wireframes — SP (390px)" subtitle="5 pages · mobile layout">
+            <DCArtboard id="sp-top"        label="P1 · Top"            width={390} height={1020}><SPTop /></DCArtboard>
+            <DCArtboard id="sp-exam"       label="P2 · Exam list"      width={390} height={1080}><SPExamList /></DCArtboard>
+            <DCArtboard id="sp-qlist"      label="P3 · Question list"  width={390} height={1060}><SPQuestionList /></DCArtboard>
+            <DCArtboard id="sp-qdetail"    label="P4 · Question detail" width={390} height={1320}><SPQuestionDetail /></DCArtboard>
+            <DCArtboard id="sp-coding"     label="P5 · Coding (stacked)" width={390} height={1400}><SPCoding /></DCArtboard>
+          </DCSection>
+
+          {/* ── 05 Handoff ───────────────────────────────────────────── */}
+          <DCSection id="handoff" title="05 · Handoff" subtitle="design-tokens.json — Claude Code 引き渡し用">
+            <DCArtboard id="tokens-json" label="design-tokens.json" width={820} height={720}><TokensJSON /></DCArtboard>
+          </DCSection>
+        </DesignCanvas>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
